@@ -63,7 +63,7 @@ Docker was used to containerize the application, making sure that each component
 * **Dockerfile structure:** 
 This approach separates the build and runtime environments using multiple stages. This minimizes the size of the final image and ensures only the essential files are included in the production environment.
 
-<details>
+<details open>
 <summary>Frontend Docker</summary>
 
 ```
@@ -116,7 +116,7 @@ CMD ["nginx", "-g", "daemon off;"]
   * Isolated dependencies and build tools from the runtime image to enhance security and reduce size.
 
 #### Backend
-<details>
+<details open>
 <summary>Backend Docker</summary>
 
 ```
@@ -167,7 +167,7 @@ ENV PSOTGRES_PASSWORD=••••••••
 <details>
 <summary> Why not store username and password directly in the Dockerfile?</summary>
 <br>
-Important to not do in a open repository as this would lead to them being exposed. Many GitHub repositories are public where anyone can open and read the raw code. Private data should always be stored behind security measures.
+In an open repository this would lead to them being exposed. Many GitHub repositories are public where anyone can open and read the raw code. Private data should always be stored behind security measures.
 </details>
 
 
@@ -177,7 +177,7 @@ Packer created consistent machine images that could be used for deployment. Thes
 
 ### Packerization Process
 HashiCorp Configuration Language (HCL) was used to write the templates with project-specific settings:
-<details>
+<details open>
 <summary>Example of setting variables with HCL</summary>
 
 ```
@@ -189,7 +189,7 @@ variable "project_id" {
 </details>
 
 A Google Compute Engine was configured to be the source for the machine images:
-<details>
+<details open>
 <summary>Machine image configuration with HCL</summary>
 
 ```
@@ -206,7 +206,7 @@ source "googlecompute" "app_image" {
 </details>
 
 Ansible was then used as the provisioner to install the software
-<details>
+<details open>
 <summary>Ansible provisioner</summary>
 
 ```
@@ -257,7 +257,7 @@ Not all files needs to be checked by the linter, which is a trap one could easil
 Having multi-stage builds for both the frontend and the backend is a great "security" feature so that only production-quality assets are included in the final Docker images. It is also made in a modular fashion, making debugging and revising easier.
 
 ### Deploy Workflow
-Detail the deployment workflow, explaining how code progresses from GitHub to the Kubernetes cluster.
+The deployment is triggered only when all previous tests are completed without interuptions. The `deploy.yml` file leverages Terraform for IaC, Google Cloud for managing resources, and SSH security principles. This ensures consistent, efficent and secure deployments. Together with the other workflows, this makes sure all future releases of the application goes seamlessly.
 
 
 
