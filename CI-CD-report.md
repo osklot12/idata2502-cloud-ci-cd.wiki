@@ -1,4 +1,5 @@
-# Cloud Implementation Report
+# 2502 - Cloud Services
+###### Oskar Lothe - Christian Rø - Leander Haddal
 
 ## Table of Contents
 1. [Introduction](#introduction)
