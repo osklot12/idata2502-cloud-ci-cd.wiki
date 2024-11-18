@@ -62,6 +62,10 @@ Docker was used to containerize the application, making sure that each component
 #### Frontend
 * **Dockerfile structure:** 
 The Dockerfile employs a multi-stage build approach to separate the build and runtime environments. This minimizes the size of the final image and ensures only the essential files are included in the production environment.
+
+<details>
+<summary>Frontend Docker</summary>
+
 ```
 # build the svelte app
 FROM node:18 AS builder
@@ -92,18 +96,19 @@ EXPOSE 80
 
 # start nginx server
 CMD ["nginx", "-g", "daemon off;"]
-
 ```
+</details>
+
 * **Build stage:**
-  * **Base image:** `node:18` is used as the base image for the build stage, providing the Node.js runtime necessary for dependency installation and building the app.
-  * **Working directory:** `/app` is set as the working directory to keep all build-related files in one location.
+  * **Base image:** `node:18` is used as the base image for the build stage, providing the Node.js for installation of dependencies and to build the app.
+  * **Working directory:** `/app` is set as the working directory to keep the files relative to this path.
   * **Dependecy installation:** The `package*.json` files are copied to the container, and `npm install` is run to install dependencies.
-  * **Source code:** All source files are copied into the container to enable the build process.
+  * **Source code:** After all dependencies are installed, the rest of the source files are copied into the container to start the build proccess.
   * **Production build** `npm run build` generates optimized static files for deployment.
 * **Serve stage:**
   * **Base image:** `nginx:alpine` is used as the runtime environment due to its lightweight nature and performance as a static file server.
   * **File copy:** The build output (`/app/dist`) from the first stage is copied to Nignx's default HTML fodler (`/usr/share/nginx/html`).
-  * **Port exposure:** Port 80 ise exposed for HTTP traffic.
+  * **Port exposure:** Port 80 is exposed for HTTP traffic.
   * **Command:** Nginx is started with the default configuration. 
 * **Best practices:**
   * Used a multi-stage build to ensure the final image is small and contains only production-ready assets.
@@ -111,8 +116,9 @@ CMD ["nginx", "-g", "daemon off;"]
   * Isolated dependencies and build tools from the runtime image to enhance security and reduce size.
 
 #### Backend
-* **Dockerfile structure:** 
-This Dockerfile is designed to containerize a Spring Boot application using Java 17 and a JAR file built with Maven:
+<details>
+<summary>Backend Docker</summary>
+
 ```
 FROM openjdk:17-jdk-slim
 
@@ -127,16 +133,22 @@ EXPOSE 8080
 
 # run the spring boot application
 ENTRYPOINT ["java", "-jar", "app.jar"]
-
 ```
-* **Steps:**
-  1. Chose a image that would reduce resource usage (`python:3.9-slim`).
-  2. Used `pip` for intallation of dependencies from `requirements.txt`.
-  3. Exposed port 5000 for communication access to the backend.
-  4. Set the entry point as `python app.py`.
+</details>
+
+* **Base image:** 
+  * `openjdk:17-jdk-slim` is the base image, which is the slim variant without many of the unnecessary components. This increases efficency.
+* **Working directory:** 
+  * `/app` is the working directory making sure all commands and files are relative to this path.
+* **Application code:**
+  * The maven JAR file (`backend.jar`) is copied into the container with the name `app.jar`.
+* **Port exposure:**
+  * Port 8080 is exposed for communication purposes.
+* **Starting the application:**
+  * Using `ENTRYPOINT` to run the application using the specified JAR file
 * **Best practices:**
-  * Utilized caching during dependency intallation.
-  * Multi-stage builds were planned for production stage to ensure quality of final image.
+  * Used the slim variant of the OpenJDK image to reduce size and increase efficency.
+  * Only having the JAR file in the container and building with Maven outside of the container. This reduces image size and leads to faster build/deployment times.
 
 #### Database
 * **Dockerfile structure:**
@@ -145,22 +157,69 @@ The database used a PostgreSQL image with environment variables for configuratio
 FROM postgres:latest
 ENV POSTGRES_DB=tomorrow_db
 ```
-Username and password were hidden using secrets, but during development they were used directly in the docker file:
+Username and password were hidden using GitHub secrets, but during development they were used directly in the docker file:
+
 ```
 ENV POSTGRES_USER=••••••
 ENV PSOTGRES_PASSWORD=••••••••
 ```
 
+<details>
+<summary> Why not store username and password directly in the Dockerfile?</summary>
+<br>
+Important to not do in a open repository as this would lead to them being exposed. Many GitHub repositories are public where anyone can open and read the raw code. Private data should always be stored behind security measures.
+</details>
 
-## 5. Using Packer for Image Management
+
+## 5. Using Packer for Machine Image Management
 ### Overview
 Packer created consistent machine images that could be used for deployment. These images stored all the necessary dependecies and configurations needed for both development and production environments. These pre-built images made deployment times shorter and provided standard environments.
 
 ### Packerization Process
-* **Template Configuration:**
-HashiCorp Configuration Language (HCL) was used to write the templates, with defined variabled for project-spesific settings:
+HashiCorp Configuration Language (HCL) was used to write the templates with project-specific settings:
+<details>
+<summary>Example of setting variables with HCL</summary>
+
 ```
-variable "project
+variable "project_id" {
+  description = "The project ID"
+  default = "idata2502-ci-cd"
+}
+```
+</details>
+
+A Google Compute Engine was configured to be the source for the machine images:
+<details>
+<summary>Machine image configuration with HCL</summary>
+
+```
+source "googlecompute" "app_image" {
+  project_id   = var.project_id
+  zone         = var.zone
+  machine_type = var.machine_type
+  ssh_username = var.ssh_username
+  image_name   = "docker-{{timestamp}}"
+  source_image_family = var.source_image_family
+  image_family = var.image_family
+}
+```
+</details>
+
+Ansible was then used as the provisioner to install the software
+<details>
+<summary>Ansible provisioner</summary>
+```
+provisioner "ansible" {
+  playbook_file = "../cac/ansible/main.yml"
+}
+```
+</details>
+
+* **Best practices followed:**
+  * Lightweight base images to shorten build times.
+  * Tested machine images during development, ensuring quality in production.
+
+Packer was a great tool to use while Docker Compose was the orchestration tool of the project. This became redundant after changing to Kubernetes, as it utilized container registries rather than pre-built machine images.
 
 ## 6. Transition to Kubernetes
 
