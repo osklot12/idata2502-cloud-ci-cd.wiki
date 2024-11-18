@@ -56,13 +56,75 @@ Describe Configuration as Code (CaC) practices, such as using YAML files for Kub
 ## 4. Docker Implementation
 
 ### Overview
-Provide an overview of Docker usage for containerizing the application.
+Docker was used to containerize the application, making sure that each component and all tis dependencies were capsulated in lightweight containers. This made testing and development much easier as it provided an environment to do so. Frontend, backend and database all had seperate Docker images, allowing for modular and scalable architecture.
 
 ### Dockerization Process
-Outline the Dockerization process for both frontend and backend components, including Dockerfile structure, dependency management, and best practices followed.
+#### Frontend
+* **Dockerfile structure:** 
+The Dockerfile for the frontend was made using a Node.js image:
+```
+FROM node:16-alpine
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm install
+COPY . .
+CMD ["npm", "start"]
+EXPOSE 3000
+```
+* **Steps:**
+  1. Used a lightweight base image (`node:16-alpine`) for faster builds.
+  2. Had layer chaching for the Docker by copying dependency files before adding source code.
+  3. Exposed port 3000 for communication to the frontend service
+  4. Set the entry point as `npm start`.
+* **Best practices:**
+  * A slim base image to reduce the image size and time to build
+  * Used a `.dockerignore` file to exclude redundant files from the build context
+  * Isolated the installation of dependencies to leverage Docker caching.
+
+#### Backend
+* **Dockerfile structure:** 
+The backend docker was made using Python:
+```
+FROM python:3.9-slim
+WORKDIR /app
+COPY requirements.txt ./
+RUN pip install -r requirements.txt
+COPY . .
+CMD ["python", "app.py"]
+EXPOSE 5000
+```
+* **Steps:**
+  1. Chose a image that would reduce resource usage (`python:3.9-slim`).
+  2. Used `pip` for intallation of dependencies from `requirements.txt`.
+  3. Exposed port 5000 for communication access to the backend.
+  4. Set the entry point as `python app.py`.
+* **Best practices:**
+  * Utilized caching during dependency intallation.
+  * Multi-stage builds were planned for production stage to ensure quality of final image.
+
+#### Database
+* **Dockerfile structure:**
+The database used a PostgreSQL image with environment variables for configuration:
+```
+FROM postgres:latest
+ENV POSTGRES_DB=tomorrow_db
+```
+Username and password were hidden using secrets, but during development they were used directly in the docker file:
+```
+ENV POSTGRES_USER=••••••
+ENV PSOTGRES_PASSWORD=••••••••
+```
+
 
 ## 5. Using Packer for Image Management
-Explain how Packer was used to create machine images, helping standardize environment setups across cloud infrastructure and supporting consistency in both development and production.
+### Overview
+Packer created consistent machine images that could be used for deployment. These images stored all the necessary dependecies and configurations needed for both development and production environments. These pre-built images made deployment times shorter and provided standard environments.
+
+### Packerization Process
+* **Template Configuration:**
+HashiCorp Configuration Language (HCL) was used to write the templates, with defined variabled for project-spesific settings:
+```
+variable "project
 
 ## 6. Transition to Kubernetes
 
