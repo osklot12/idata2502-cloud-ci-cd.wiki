@@ -13,8 +13,8 @@
 4. [Docker Implementation](#docker-implementation)
    - [Overview](#overview)
    - [Dockerization Process](#dockerization-process)
-5. [Transition to Kubernetes](#transition-to-kubernetes)
-6. [Using Packer for Image Management](#using-packer-for-image-management)
+5. [Using Packer for Image Management](#using-packer-for-image-management)
+6. [Transition to Kubernetes](#transition-to-kubernetes)
 7. [Code Structure and Functionality](#code-structure-and-functionality)
 8. [CI/CD Workflows](#cicd-workflows)
 9. [Unit Testing](#unit-testing)
@@ -24,7 +24,12 @@
 ---
 
 ## 1. Introduction
-Introduce the project, objectives, and motivation for implementing cloud technologies. Provide a brief overview of the cloud journey, including initial plans and adjustments made along the way.
+
+Continous Integration (CI) and Continous Deployment (CD) is essential for modern software development. This project is focused on the implementation of CI/CD pipelines to automate the building, testing and deployment of a containerized application. The initial site for hosting and depolyment was Azure, but was quickly exchanged with Google cloud as this was more favorable for the size of the project.
+
+GitHub workflows is used to automate the tasks of linting, building, testing and deploying. With the use of Infrastructure as code (IaC) and Configuration as code (CaC) to ensure reproducability and scalability. Docker and Docker Compose were used for containerization, and Kuberenetes were later introduced to take over for Docker Compose in the orchestration of the containers.
+
+The application is a simple task manager setup for the soul purpose of demonstrating the approach of deploying and managing applications in a cloud-based environment.
 
 ## 2. Initial Attempt with Azure
 
@@ -56,16 +61,16 @@ Provide an overview of Docker usage for containerizing the application.
 ### Dockerization Process
 Outline the Dockerization process for both frontend and backend components, including Dockerfile structure, dependency management, and best practices followed.
 
-## 5. Transition to Kubernetes
+## 5. Using Packer for Image Management
+Explain how Packer was used to create machine images, helping standardize environment setups across cloud infrastructure and supporting consistency in both development and production.
+
+## 6. Transition to Kubernetes
 
 ### Overview of Kubernetes
 Introduce Kubernetes as the solution for orchestration, explaining its role in scaling, load balancing, and managing containers.
 
 ### Deploying to Kubernetes
 Describe the process of deploying Docker containers to a Kubernetes cluster, detailing the steps taken to test with Minikube and eventually deploy to Google Kubernetes Engine (GKE).
-
-## 6. Using Packer for Image Management
-Explain how Packer was used to create machine images, helping standardize environment setups across cloud infrastructure and supporting consistency in both development and production.
 
 ## 7. Code Structure and Functionality
 
