@@ -61,7 +61,7 @@ Docker was used to containerize the application, making sure that each component
 ### Dockerization Process
 #### Frontend
 * **Dockerfile structure:** 
-The Dockerfile employs a multi-stage build approach to separate the build and runtime environments. This minimizes the size of the final image and ensures only the essential files are included in the production environment.
+This approach separates the build and runtime environments using multiple stages. This minimizes the size of the final image and ensures only the essential files are included in the production environment.
 
 <details>
 <summary>Frontend Docker</summary>
@@ -208,6 +208,7 @@ source "googlecompute" "app_image" {
 Ansible was then used as the provisioner to install the software
 <details>
 <summary>Ansible provisioner</summary>
+
 ```
 provisioner "ansible" {
   playbook_file = "../cac/ansible/main.yml"
@@ -243,16 +244,22 @@ Outline the main features of the application and describe how the frontend and b
 ## 8. CI/CD Workflows
 
 ### Overview of CI/CD Process
-Explain the purpose of CI/CD workflows and the benefits they bring to the deployment process.
+CI/CD workflows automates alot of the important aspect in software. Building, testing and deploying a software while also stopping the deployment of a faulty product. This minimizes the risk for any errors to occur on the production side of the software while allowing for further development. The CI/CD process is a important tool in the modern tech-industry ensuring seamless collarboration, scalability, quick feedback, consistency, improved quality and faster delivery.
+
+### Linter Workflow
+The linter makes sure the code is consistant throughout the whole project. It checks for bad syntaxes, and recommends best practice principles. This ensures only hihg-quality code is merged into the main branch.
+
+Not all files needs to be checked by the linter, which is a trap one could easily fall into. It is important to define the scope the linter tool. In large projects this could slow down deployment, especially if the other workflows rely on the completion of the linter.
 
 ### Build Workflow
-Describe the build workflow, focusing on Docker image creation and testing steps.
+`build.yml` automates the build and packaging process of the front and backend into Docker images. Using Docker Hub to manage the containers and caching the dependecies to increase the efficency of the build process. The integration of Docker Hub is made through GitHub secrets where the username and password of the account is stored, ensuring safe image management.
+
+Having multi-stage builds for both the frontend and the backend is a great "security" feature so that only production-quality assets are included in the final Docker images. It is also made in a modular fashion, making debugging and revising easier.
 
 ### Deploy Workflow
 Detail the deployment workflow, explaining how code progresses from GitHub to the Kubernetes cluster.
 
-### Linter Workflow
-Outline the linter workflow and its importance for code quality.
+
 
 ### Unit Test Workflow
 Explain the unit test workflow, including how it validates code functionality before deployment.
