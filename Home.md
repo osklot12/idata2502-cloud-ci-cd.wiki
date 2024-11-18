@@ -61,37 +61,73 @@ Docker was used to containerize the application, making sure that each component
 ### Dockerization Process
 #### Frontend
 * **Dockerfile structure:** 
-The Dockerfile for the frontend was made using a Node.js image:
+The Dockerfile employs a multi-stage build approach to separate the build and runtime environments. This minimizes the size of the final image and ensures only the essential files are included in the production environment.
 ```
-FROM node:16-alpine
+# build the svelte app
+FROM node:18 AS builder
+
+# set the working directory
 WORKDIR /app
-COPY package.json package-lock.json ./
+
+# copy package.json and package-lock.json files
+COPY package*.json ./
+
+# install dependencies
 RUN npm install
+
+# copy the rest the app's source code
 COPY . .
-CMD ["npm", "start"]
-EXPOSE 3000
+
+# build the svelte app for production
+RUN npm run build
+
+# serve with nginx
+FROM nginx:alpine
+
+# copy the build output to the nginx html folder
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+# expose port 80
+EXPOSE 80
+
+# start nginx server
+CMD ["nginx", "-g", "daemon off;"]
+
 ```
-* **Steps:**
-  1. Used a lightweight base image (`node:16-alpine`) for faster builds.
-  2. Had layer chaching for the Docker by copying dependency files before adding source code.
-  3. Exposed port 3000 for communication to the frontend service
-  4. Set the entry point as `npm start`.
+* **Build stage:**
+  * **Base image:** `node:18` is used as the base image for the build stage, providing the Node.js runtime necessary for dependency installation and building the app.
+  * **Working directory:** `/app` is set as the working directory to keep all build-related files in one location.
+  * **Dependecy installation:** The `package*.json` files are copied to the container, and `npm install` is run to install dependencies.
+  * **Source code:** All source files are copied into the container to enable the build process.
+  * **Production build** `npm run build` generates optimized static files for deployment.
+* **Serve stage:**
+  * **Base image:** `nginx:alpine` is used as the runtime environment due to its lightweight nature and performance as a static file server.
+  * **File copy:** The build output (`/app/dist`) from the first stage is copied to Nignx's default HTML fodler (`/usr/share/nginx/html`).
+  * **Port exposure:** Port 80 ise exposed for HTTP traffic.
+  * **Command:** Nginx is started with the default configuration. 
 * **Best practices:**
-  * A slim base image to reduce the image size and time to build
-  * Used a `.dockerignore` file to exclude redundant files from the build context
-  * Isolated the installation of dependencies to leverage Docker caching.
+  * Used a multi-stage build to ensure the final image is small and contains only production-ready assets.
+  * Leveraged Docker caching by copying `package*.json` first, reducing build times if dependencies remain unchanged. 
+  * Isolated dependencies and build tools from the runtime image to enhance security and reduce size.
 
 #### Backend
 * **Dockerfile structure:** 
-The backend docker was made using Python:
+This Dockerfile is designed to containerize a Spring Boot application using Java 17 and a JAR file built with Maven:
 ```
-FROM python:3.9-slim
+FROM openjdk:17-jdk-slim
+
+# working directory in the container
 WORKDIR /app
-COPY requirements.txt ./
-RUN pip install -r requirements.txt
-COPY . .
-CMD ["python", "app.py"]
-EXPOSE 5000
+
+# copy the maven build output to the container
+COPY target/backend.jar app.jar
+
+# expose the port spring boot runs on
+EXPOSE 8080
+
+# run the spring boot application
+ENTRYPOINT ["java", "-jar", "app.jar"]
+
 ```
 * **Steps:**
   1. Chose a image that would reduce resource usage (`python:3.9-slim`).
