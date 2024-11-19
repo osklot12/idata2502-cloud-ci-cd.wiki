@@ -35,18 +35,22 @@ The application is a simple task manager setup for the soul purpose of demonstra
 ## 2. Initial Attempt with Azure
 
 ### Setup on Azure
-Describe the initial setup using Azure, including resources provisioned, deployment configurations, and the application’s structure on the platform.
+The initial plan for the project was to pull the containers straight from DockerHub into an Azure App Service. Azure has alot of documentation behind it, which made it an easy choice for hosting. The App Service gave options to host containers in a linux-based environment and a way to add user credentials of the private Docker Hub repository. Azure then exposed the port to a functional end point for the user. 
 
 ### Challenges Faced on Azure
-List the primary issues encountered with Azure, such as limitations, integration difficulties, or technical constraints.
-
-### Decision to Switch to Google Cloud
-Explain the rationale for switching to Google Cloud, including benefits and the setup adjustments required to transition to a new cloud provider.
+After everything was set up and the containers appeared with a functional URL, the free resource of Azure ran out. NTNU has resources that can be used by students in Azure, but these were hard to reach and ended up halting the progress of the project. The pricing options with azure were monthly and costly so it made sense to find a service with a "pay as you go" plan.
 
 ## 3. Switch to Google Cloud
 
 ### Google Cloud Setup
 Detail the setup on Google Cloud, including initial configurations, account setup, and service provisioning.
+
+```
+- name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v1
+        with:
+          credentials_json: ${{ secrets.GCP_CREDENTIALS }}
+```
 
 ### Infrastructure as Code (IaC) with Terraform
 Explain the use of Terraform to manage infrastructure as code, describing how it simplified provisioning and allowed for consistent, repeatable setups.
@@ -61,6 +65,8 @@ Docker was used to containerize the application, making sure that each component
 
 ### Dockerization Process
 #### Frontend
+The frontend is written with Svelte and Vite. As the projects focus is on the CI/CD pipelines, the application itself was made to take as little time as possible to setup. Using Svelte the process of creating a functional UI was done quickly.
+
 * **Dockerfile structure:** 
 This approach separates the build and runtime environments using multiple stages. This minimizes the size of the final image and ensures only the essential files are included in the production environment.
 
