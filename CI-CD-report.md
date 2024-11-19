@@ -242,7 +242,7 @@ Describe the process of deploying Docker containers to a Kubernetes cluster, det
 ### Backend Structure
 A Springboot backend designed to handle security, user managment and task managment. It uses a split up architecture with different controllers and services. These controllers utilize CRUD operations to manage and manipulate data. The backend also hosts important configurations like the JWT (JSON Web Token) authetication and connectivity to the database. 
 <details>
-<summary>Backend file strucutre</summary>
+<summary>Backend file structure</summary>
 
 ```
 └── 📁backend
@@ -351,6 +351,63 @@ A Springboot backend designed to handle security, user managment and task managm
 ### Frontend Structure
 Provide an overview of the frontend structure, including components, state management, and UI considerations.
 
+<details>
+<summary>Frontend file structure</summary>
+
+```
+└── 📁frontend
+    └── 📁public
+        └── vite.svg
+    └── 📁src
+        └── 📁classes
+            └── Task.js
+            └── User.js
+        └── 📁components
+            └── 📁auth
+                └── Login.svelte
+                └── LoginPage.svelte
+                └── Register.svelte
+                └── RegisterPage.svelte
+            └── 📁task
+                └── AssigneeHandler.svelte
+                └── Dashboard.svelte
+                └── Task.svelte
+                └── TaskCreator.svelte
+                └── TaskPage.svelte
+                └── TaskScroll.svelte
+        └── 📁services
+            └── 📁api
+                └── api.js
+        └── 📁stores
+            └── authStore.js
+            └── taskStore.js
+        └── 📁styles
+            └── app.css
+        └── 📁tests
+            └── 📁components
+                └── TaskCard.test.ts
+                └── TaskList.test.ts
+            └── setupTests.ts
+        └── 📁utils
+            └── formatter.js
+            └── routes.js
+        └── App.svelte
+        └── main.js
+        └── svelte.d.ts
+    └── .gitignore
+    └── Dockerfile
+    └── index.html
+    └── jsconfig.json
+    └── package-lock.json
+    └── package.json
+    └── README.md
+    └── svelte.config.js
+    └── tsconfig.json
+    └── vite.config.js
+    └── vitest.config.js
+```
+</details>
+
 ### Core Application Functionality
 Outline the main features of the application and describe how the frontend and backend work together.
 
@@ -366,7 +423,80 @@ Not all files needs to be checked by the linter, which is a trap one could easil
 
 <details>
 <summary>`super-linter.yml`</summary>
-Add workflow here
+
+```
+name: Lint Code Base
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  run-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+
+      - name: Run Super-Linter
+        uses: github/super-linter@v5
+        env:
+          DEFAULT_BRANCH: main
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VALIDATE_ALL_CODEBASE: false
+          
+          # Paths to lint
+          FILE_PATHS: |
+           backend/src/main/java/ntnu/idata2502/backend/
+           backend/src/test/java/ntnu/idata2502/backend/
+           backend/src/main/resources/
+           backend/Dockerfile
+           backend/.env
+
+           frontend/src/
+           frontend/src/classes/
+           frontend/src/components/
+           frontend/src/services/
+           frontend/src/stores/
+           frontend/src/styles/
+           frontend/src/tests/
+           frontend/src/utils/
+           frontend/index.html
+           frontend/Dockerfile
+           frontend/package.json
+           frontend/vite.config.js
+           frontend/tsconfig.json
+
+           infrastructure/cac/ansible/
+           infrastructure/iac/terraform/
+           infrastructure/k8s/
+           infrastructure/packer/
+
+         # File types to validate
+         FILE_TYPES: |
+           java
+           yaml
+           dockerfile
+           env
+           svelte
+           javascript
+           typescript
+           css
+           html
+           json
+           terraform
+           hcl
+
+         # Paths to exclude
+         FILE_PATHS_EXCLUDE: |
+           backend/target/
+           frontend/node_modules/
+           infrastructure/k8s/secrets/
+           **/build/**
+           **/*.log
+```
 </details>
 
 ### Build Workflow
@@ -473,7 +603,75 @@ The deployment is triggered only when all previous tests are completed without i
 
 <details>
 <summary>`deploy.yml`</summary>
-Add workflow here
+
+```
+name: Deploy Infrastructure and Application
+
+on:
+  workflow_run:
+    workflows:
+      - Build and Push Containers
+    types:
+      - completed
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # checkout code
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # authenticate with google cloud using the service account json key
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v1
+        with:
+          credentials_json: ${{ secrets.GCP_CREDENTIALS }}
+
+      # set up google cloud sdk
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v1
+        with:
+          version: "latest"
+          project_id: "idata2502-ci-cd"
+
+      # set up terraform cli
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.4.5
+
+      # terraform init
+      - name: Terraform Init
+        run: terraform init
+        working-directory: infrastructure/iac/terraform/
+
+      # refreshing before preceding with any command
+      - name: Terraform Refresh
+        run: terraform refresh
+        working-directory: infrastructure/iac/terraform/
+
+      # terraform plan
+      - name: Terraform Plan
+        run: terraform plan -out=tfplan
+        working-directory: infrastructure/iac/terraform/
+
+      # terraform apply with conditional approval
+      - name: Terraform Apply
+        run: terraform apply -auto-approve tfplan
+        working-directory: infrastructure/iac/terraform/
+
+      # set up ssh key for gce access
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.GCE_SSH_PRIVATE_KEY }}" > ~/.ssh/google_compute_engine
+          echo "${{ secrets.GCE_SSH_PUBLIC_KEY }}" > ~/.ssh/google_compute_engine.pub
+          chmod 600 ~/.ssh/google_compute_engine
+          chmod 600 ~/.ssh/google_compute_engine.pub
+          
+```
 </details>
 
 
@@ -482,7 +680,58 @@ The `unitTests.yml` workflow is run as the third workflow, right after building 
 
 <details>
 <summary>`unitTests.yml`</summary>
-Add workflow here
+
+```
+name: Unit tests
+
+on:
+  push:
+    branches:
+      - main
+      - workflow/testing # Remove in full release
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  run-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: List files in frontend directory
+        run: ls -la ./frontend
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: "18"
+
+      - name: Cache Node.js dependencies
+        uses: actions/cache@v3
+        with:
+            path: ~/.npm
+            key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+            restore-keys: |
+              ${{ runner.os }}-node-
+
+      - name: Install dependencies
+        working-directory: ./frontend
+        run: npm install
+
+      - name: Run Vitest unit tests
+        working-directory: ./frontend
+        run: npx vitest --run
+
+      - name: Upload test results if tests fail
+        if: failure()
+        uses: actions/upload-artifact@v3
+        with:
+          name: vitest-results
+          path: frontend/src/tests
+```
 </details>
 
 ## 9. Unit Testing
