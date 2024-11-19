@@ -226,7 +226,7 @@ Packer was a great to use together with Docker Compose while it was the orchestr
 ## 6. Transition to Kubernetes
 
 ### Overview of Kubernetes
-As the project grew, it became quite clear that Docker Compose was not the tool to use for production. During development it was great to have a straightforward and simple tool to orchestrate a multi-container application. When it came to production it lacked the features needed scalability and optimized production-grade deployments.
+As the project grew, it became quite clear that Docker Compose was not the tool to use for production. During development it was great to have a straightforward and simple tool to orchestrate a multi-container application. When it came to production it lacked the features needed for scalability and optimized production-grade deployments.
 
 The task manager application is not something that outgrew the limits of Docker Compose, but for the purpose of this project and learning it did. Kubernetes are ment to automate alot of the work done on infrastructure. Especially with a web application it would be inefficent to manually regulate resources as the traffic on the server fluctuates. Kubernetes measures the fluctuations in resource usage and adapts for it.
 
