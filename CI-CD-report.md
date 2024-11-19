@@ -102,7 +102,7 @@ CMD ["nginx", "-g", "daemon off;"]
 
 * **Build stage:**
   * **Base image:** `node:18` is used as the base image for the build stage, providing the Node.js for installation of dependencies and to build the app.
-  * **Working directory:** `/app` is set as the working directory to keep the files relative to this path.
+  * **Working directory:** `/app` is set as the working directory, keeping the files relative to this path.
   * **Dependecy installation:** The `package*.json` files are copied to the container, and `npm install` is run to install dependencies.
   * **Source code:** After all dependencies are installed, the rest of the source files are copied into the container to start the build proccess.
   * **Production build** `npm run build` generates optimized static files for deployment.
@@ -140,7 +140,7 @@ ENTRYPOINT ["java", "-jar", "app.jar"]
 * **Base image:** 
   * `openjdk:17-jdk-slim` is the base image, which is the slim variant without many of the unnecessary components. This increases efficency.
 * **Working directory:** 
-  * `/app` is the working directory making sure all commands and files are relative to this path.
+  * `/app` is the working directory so that all commands and files are relative to this path.
 * **Application code:**
   * The maven JAR file (`backend.jar`) is copied into the container with the name `app.jar`.
 * **Port exposure:**
@@ -221,12 +221,16 @@ provisioner "ansible" {
   * Lightweight base images to shorten build times.
   * Tested machine images during development, ensuring quality in production.
 
-Packer was a great tool to use while Docker Compose was the orchestration tool of the project. This became redundant after changing to Kubernetes, as it utilized container registries rather than pre-built machine images.
+Packer was a great to use together with Docker Compose while it was the orchestration tool of the project. This became redundant after changing to Kubernetes, as it utilized container registries rather than pre-built machine images.
 
 ## 6. Transition to Kubernetes
 
 ### Overview of Kubernetes
-Introduce Kubernetes as the solution for orchestration, explaining its role in scaling, load balancing, and managing containers.
+As the project grew, it became more and more clear that Docker Compose was not the tool to use for production. During development it was great to have a straightforward and simple tool to orchestrate a multi-container application. When it came to production it lacked the features needed scalability and optimized production-grade deployments.
+
+The task manager application is not something that outgrew the limits of Docker Compose, but for the purpose of this project and learning it did. Kubernetes are ment to automate alot of the work done on infrastructure. Especially with a web application it would be inefficent to manually regulate resources as the traffic on the server fluctuates. Kubernetes measures the fluctuations in resource usage and adapts for it.
+
+Switching from Docker Compose and Packer to Kubernetes took alot more research than first anticipated. Following best practice principles is a priority in this project, which ment switching to Kubernetes was a must. Initial setup of the Kuberenetes config is a longer proccess than just using Docker Compose as it requires more details. The time spent setting up for production is worth while for the time saved managing the applications resources while online.
 
 ### Deploying to Kubernetes
 Describe the process of deploying Docker containers to a Kubernetes cluster, detailing the steps taken to test with Minikube and eventually deploy to Google Kubernetes Engine (GKE).
@@ -252,18 +256,37 @@ The linter makes sure the code is consistant throughout the whole project. It ch
 
 Not all files needs to be checked by the linter, which is a trap one could easily fall into. It is important to define the scope the linter tool. In large projects this could slow down deployment, especially if the other workflows rely on the completion of the linter.
 
+<details>
+<summary>`unitTests.yml`</summary>
+Add workflow here
+</details>
+
 ### Build Workflow
 `build.yml` automates the build and packaging process of the front and backend into Docker images. Using Docker Hub to manage the containers and caching the dependecies to increase the efficency of the build process. The integration of Docker Hub is made through GitHub secrets where the username and password of the account is stored, ensuring safe image management.
 
 Having multi-stage builds for both the frontend and the backend is a great "security" feature so that only production-quality assets are included in the final Docker images. It is also made in a modular fashion, making debugging and revising easier.
 
+<details>
+<summary>`unitTests.yml`</summary>
+Add workflow here
+</details>
+
 ### Deploy Workflow
 The deployment is triggered only when all previous tests are completed without interuptions. The `deploy.yml` file leverages Terraform for IaC, Google Cloud for managing resources, and SSH security principles. This ensures consistent, efficent and secure deployments. Together with the other workflows, this makes sure all future releases of the application goes seamlessly.
 
+<details>
+<summary>`unitTests.yml`</summary>
+Add workflow here
+</details>
 
 
 ### Unit Test Workflow
-Explain the unit test workflow, including how it validates code functionality before deployment.
+The `unitTests.yml` workflow is run as the third workflow, right after building the application with `build.yml`. Vitest is used as the testing tool, as the frontend is made with a combination of Svelte and Vite.
+
+<details>
+<summary>`unitTests.yml`</summary>
+Add workflow here
+</details>
 
 ## 9. Unit Testing
 
