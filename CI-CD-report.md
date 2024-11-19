@@ -226,11 +226,13 @@ Packer was a great to use together with Docker Compose while it was the orchestr
 ## 6. Transition to Kubernetes
 
 ### Overview of Kubernetes
-As the project grew, it became more and more clear that Docker Compose was not the tool to use for production. During development it was great to have a straightforward and simple tool to orchestrate a multi-container application. When it came to production it lacked the features needed scalability and optimized production-grade deployments.
+As the project grew, it became quite clear that Docker Compose was not the tool to use for production. During development it was great to have a straightforward and simple tool to orchestrate a multi-container application. When it came to production it lacked the features needed scalability and optimized production-grade deployments.
 
 The task manager application is not something that outgrew the limits of Docker Compose, but for the purpose of this project and learning it did. Kubernetes are ment to automate alot of the work done on infrastructure. Especially with a web application it would be inefficent to manually regulate resources as the traffic on the server fluctuates. Kubernetes measures the fluctuations in resource usage and adapts for it.
 
 Switching from Docker Compose and Packer to Kubernetes took alot more research than first anticipated. Following best practice principles is a priority in this project, which ment switching to Kubernetes was a must. Initial setup of the Kuberenetes config is a longer proccess than just using Docker Compose as it requires more details. The time spent setting up for production is worth while for the time saved managing the applications resources while online.
+
+### Testing with Minikube
 
 ### Deploying to Kubernetes
 Describe the process of deploying Docker containers to a Kubernetes cluster, detailing the steps taken to test with Minikube and eventually deploy to Google Kubernetes Engine (GKE).
@@ -238,7 +240,113 @@ Describe the process of deploying Docker containers to a Kubernetes cluster, det
 ## 7. Code Structure and Functionality
 
 ### Backend Structure
-Describe the backend structure, including key components and primary functionalities.
+A Springboot backend designed to handle security, user managment and task managment. It uses a split up architecture with different controllers and services. These controllers utilize CRUD operations to manage and manipulate data. The backend also hosts important configurations like the JWT (JSON Web Token) authetication and connectivity to the database. 
+<details>
+<summary>Backend file strucutre</summary>
+
+```
+└── 📁backend
+    └── 📁.mvn
+        └── 📁wrapper
+            └── maven-wrapper.properties
+    └── 📁src
+        └── 📁main
+            └── 📁java
+                └── 📁ntnu
+                    └── 📁idata2502
+                        └── 📁backend
+                            └── 📁config
+                                └── AppConfig.java
+                                └── SecurityConfig.java
+                            └── 📁controllers
+                                └── AuthController.java
+                                └── TaskController.java
+                                └── UserController.java
+                            └── 📁dto
+                                └── LoginRequest.java
+                                └── RegisterRequest.java
+                                └── TaskRequest.java
+                            └── 📁entities
+                                └── Task.java
+                                └── User.java
+                            └── 📁exceptions
+                                └── UserRegistrationException.java
+                            └── 📁repositories
+                                └── TaskRepository.java
+                                └── UserRepository.java
+                            └── 📁services
+                                └── StandardTaskService.java
+                                └── StandardUserDetailsService.java
+                                └── StandardUserService.java
+                                └── TaskService.java
+                                └── UserService.java
+                            └── 📁util
+                                └── AuthUtil.java
+                                └── JwtUtil.java
+                            └── BackendApplication.java
+                            └── JwtAuthenticationFilter.java
+            └── 📁resources
+                └── application-dev.yml
+                └── application-prod.yml
+                └── application.yml
+        └── 📁test
+            └── 📁java
+                └── 📁ntnu
+                    └── 📁idata2502
+                        └── 📁backend
+                            └── BackendApplicationTests.java
+    └── 📁target
+        └── 📁classes
+            └── 📁ntnu
+                └── 📁idata2502
+                    └── 📁backend
+                        └── 📁config
+                            └── AppConfig.class
+                            └── SecurityConfig.class
+                        └── 📁controllers
+                            └── AuthController.class
+                            └── TaskController.class
+                            └── UserController.class
+                        └── 📁dto
+                            └── LoginRequest.class
+                            └── RegisterRequest.class
+                            └── TaskRequest.class
+                        └── 📁entities
+                            └── Task.class
+                            └── User.class
+                        └── 📁exceptions
+                            └── UserRegistrationException.class
+                        └── 📁repositories
+                            └── TaskRepository.class
+                            └── UserRepository.class
+                        └── 📁services
+                            └── StandardTaskService.class
+                            └── StandardUserDetailsService.class
+                            └── StandardUserService.class
+                            └── TaskService.class
+                            └── UserService.class
+                        └── 📁util
+                            └── AuthUtil.class
+                            └── JwtUtil.class
+                        └── BackendApplication.class
+                        └── JwtAuthenticationFilter.class
+            └── application-dev.yml
+            └── application-prod.yml
+            └── application.yml
+        └── 📁test-classes
+            └── 📁ntnu
+                └── 📁idata2502
+                    └── 📁backend
+                        └── BackendApplicationTests.class
+    └── .env
+    └── .gitattributes
+    └── .gitignore
+    └── Dockerfile
+    └── mvnw
+    └── mvnw.cmd
+    └── pom.xml
+```
+</details>
 
 ### Frontend Structure
 Provide an overview of the frontend structure, including components, state management, and UI considerations.
@@ -257,7 +365,7 @@ The linter makes sure the code is consistant throughout the whole project. It ch
 Not all files needs to be checked by the linter, which is a trap one could easily fall into. It is important to define the scope the linter tool. In large projects this could slow down deployment, especially if the other workflows rely on the completion of the linter.
 
 <details>
-<summary>`unitTests.yml`</summary>
+<summary>`super-linter.yml`</summary>
 Add workflow here
 </details>
 
@@ -267,15 +375,104 @@ Add workflow here
 Having multi-stage builds for both the frontend and the backend is a great "security" feature so that only production-quality assets are included in the final Docker images. It is also made in a modular fashion, making debugging and revising easier.
 
 <details>
-<summary>`unitTests.yml`</summary>
-Add workflow here
+<summary>`build.yml`</summary>
+
+```
+name: Build and Push Containers
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-and-push-containers:
+    runs-on: ubuntu-latest
+
+    steps:
+      # checkout the code
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # set up node.js for svelte app build
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: "18"
+
+      # caching for node.js
+      - name: Cache Node.js dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      # build the svelte app
+      - name: Build Svelte app
+        run: |
+          cd frontend
+          npm ci
+          npm run build
+
+      # set up JDK 17 for building the spring boot app
+      - name: Set up JDK 17
+        uses: actions/setup-java@v3
+        with:
+          distribution: "adopt"
+          java-version: "17"
+
+      # caching for maven
+      - name: Cache Maven dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      # build the spring boot app using maven
+      - name: Build Spring Boot app
+        run: |
+          cd backend
+          ./mvnw clean package -DskipTests
+
+      # log in to docker hub
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      # build svelte frontend image
+      - name: Build Svelte app container
+        run: |
+          docker build -t osklot12/svelte-frontend:latest ./frontend
+
+      # build spring backend image
+      - name: Build Spring Boot backend image
+        run: |
+          docker build -t osklot12/spring-backend:latest ./backend
+
+      # push svelte frontend docker image
+      - name: Push Svelte frontend Docker image
+        run: |
+          docker push osklot12/svelte-frontend:latest
+
+      # push spring backend docker image
+      - name: Push Spring backend Docker image
+        run: |
+          docker push osklot12/spring-backend:latest
+```
+
 </details>
 
 ### Deploy Workflow
 The deployment is triggered only when all previous tests are completed without interuptions. The `deploy.yml` file leverages Terraform for IaC, Google Cloud for managing resources, and SSH security principles. This ensures consistent, efficent and secure deployments. Together with the other workflows, this makes sure all future releases of the application goes seamlessly.
 
 <details>
-<summary>`unitTests.yml`</summary>
+<summary>`deploy.yml`</summary>
 Add workflow here
 </details>
 
