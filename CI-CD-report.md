@@ -30,7 +30,7 @@ Continous Integration (CI) and Continous Deployment (CD) is essential for modern
 
 GitHub workflows is used to automate the tasks of linting, building, testing and deploying. With the use of Infrastructure as code (IaC) and Configuration as code (CaC) to ensure reproducability and scalability. Docker and Docker Compose were used for containerization, and Kuberenetes were later introduced to take over for Docker Compose in the orchestration of the containers.
 
-The application is a simple task manager setup for the soul purpose of demonstrating the approach of deploying and managing applications in a cloud-based environment.
+The application is a simple task manager setup for the soul purpose of demonstrating the approach of deploying and managing containerized applications in a cloud-based environment.
 
 ## 2. Initial Attempt with Azure
 
